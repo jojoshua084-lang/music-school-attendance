@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Music School — Attendance</title>
+<style>
+  :root{
+    --bg-1:#0f172a;
+    --bg-2:#1e293b;
+    --card:#ffffff;
+    --primary:#4f46e5;
+    --primary-dark:#4338ca;
+    --text:#1e293b;
+    --muted:#64748b;
+    --border:#e2e8f0;
+    --success:#16a34a;
+    --success-bg:#dcfce7;
+    --error:#dc2626;
+    --error-bg:#fee2e2;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+    background:linear-gradient(135deg,var(--bg-1),var(--bg-2));
+    min-height:100vh;
+    padding:24px 16px 60px;
+    color:var(--text);
+  }
+  .wrapper{max-width:640px;margin:0 auto;}
+  .header{text-align:center;margin-bottom:20px;color:#fff;}
+  .header h1{font-size:1.5rem;margin:0 0 4px;font-weight:700;}
+  .header p{margin:0;color:#cbd5e1;font-size:0.9rem;}
+
+  .tabs{display:flex;gap:8px;background:rgba(255,255,255,0.1);padding:5px;border-radius:14px;margin-bottom:18px;}
+  .tab-btn{
+    flex:1;padding:11px;border:none;border-radius:10px;background:transparent;color:#e2e8f0;
+    font-size:0.9rem;font-weight:600;cursor:pointer;transition:background .15s,color .15s;
+  }
+  .tab-btn.active{background:#fff;color:var(--primary);}
+  .panel{display:none;}
+  .panel.active{display:block;}
+
+  .card{background:var(--card);border-radius:var(--radius);box-shadow:0 20px 45px rgba(0,0,0,0.25);padding:24px 20px;margin-bottom:18px;}
+  .section-label{font-size:0.78rem;font-weight:700;color:var(--muted);letter-spacing:0.03em;text-transform:uppercase;margin:0 0 10px;display:flex;align-items:center;gap:8px;}
+  .step-num{
+    width:20px;height:20px;border-radius:50%;background:var(--primary);color:#fff;
+    display:inline-flex;align-items:center;justify-content:center;font-size:0.7rem;font-weight:700;flex-shrink:0;
+  }
+  .chip-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px;}
+  .chip{
+    padding:10px 16px;border-radius:999px;border:1.5px solid var(--border);background:#f8fafc;
+    color:var(--text);font-size:0.88rem;font-weight:600;cursor:pointer;transition:all .12s;user-select:none;
+  }
+  .chip:hover{border-color:var(--primary);}
+  .chip.selected{background:var(--primary);border-color:var(--primary);color:#fff;}
+  .empty-hint{color:var(--muted);font-size:0.85rem;padding:8px 0 20px;text-align:center;}
+
+  .select-field{
+    width:100%;padding:12px;border-radius:10px;border:1.5px solid var(--border);
+    font-size:0.95rem;font-family:inherit;background:#f8fafc;margin-bottom:18px;color:var(--text);
+  }
+  .select-field:focus{outline:none;border-color:var(--primary);background:#fff;}
+
+  .checkbox-row{display:flex;gap:20px;margin-bottom:18px;}
+  .checkbox-option{
+    display:flex;align-items:center;gap:8px;padding:12px 16px;border-radius:10px;
+    border:1.5px solid var(--border);cursor:pointer;flex:1;font-weight:600;font-size:0.9rem;
+    transition:all .12s;
+  }
+  .checkbox-option input{width:18px;height:18px;accent-color:var(--primary);cursor:pointer;}
+  .checkbox-option.present.checked{background:var(--success-bg);border-color:var(--success);color:var(--success);}
+  .checkbox-option.absent.checked{background:var(--error-bg);border-color:var(--error);color:var(--error);}
+
+  .roster-row{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    padding:12px 14px;border:1.5px solid var(--border);border-radius:12px;margin-bottom:10px;
+  }
+  .roster-info{display:flex;flex-direction:column;gap:2px;}
+  .roster-name{font-weight:600;font-size:0.94rem;}
+  .roster-meta{font-size:0.78rem;color:var(--muted);}
+  .delete-btn{
+    width:36px;height:36px;border-radius:10px;border:1.5px solid var(--error-bg);background:var(--error-bg);
+    color:var(--error);font-size:1.1rem;cursor:pointer;flex-shrink:0;
+  }
+  .delete-btn:hover{background:#fecaca;}
+
+  .name-input, textarea.name-input{
+    width:100%;padding:12px;border-radius:10px;border:1.5px solid var(--border);
+    font-size:0.95rem;font-family:inherit;background:#f8fafc;margin-bottom:18px;
+  }
+  textarea.name-input{resize:vertical;min-height:70px;}
+  .name-input:focus{outline:none;border-color:var(--primary);background:#fff;}
+
+  .submit-btn{
+    width:100%;padding:14px;border:none;border-radius:12px;background:var(--primary);color:#fff;
+    font-size:1rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;
+    transition:background .15s;
+  }
+  .submit-btn:hover{background:var(--primary-dark);}
+  .submit-btn:disabled{background:#94a3b8;cursor:not-allowed;}
+  .spinner{width:18px;height:18px;border:2.5px solid rgba(255,255,255,0.4);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;display:none;}
+  .spinner.show{display:inline-block;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+
+  .toast{
+    position:fixed;top:20px;left:50%;transform:translateX(-50%) translateY(-20px);
+    padding:14px 22px;border-radius:12px;font-weight:600;font-size:0.92rem;
+    box-shadow:0 12px 30px rgba(0,0,0,0.2);opacity:0;pointer-events:none;
+    transition:opacity .25s, transform .25s;z-index:1000;max-width:90%;text-align:center;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  .toast.success{background:var(--success-bg);color:var(--success);border:1.5px solid #86efac;}
+  .toast.error{background:var(--error-bg);color:var(--error);border:1.5px solid #fca5a5;}
+
+  .config-note{text-align:center;color:#94a3b8;font-size:0.75rem;margin-top:8px;}
+</style>
+</head>
+<body>
+
+<div class="wrapper">
+  <div class="header">
+    <h1>🎵 Music School</h1>
+    <p>Tap to take attendance or manage your students</p>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" id="tabAttendanceBtn">Take Attendance</button>
+    <button class="tab-btn" id="tabManageBtn">Manage Students</button>
+  </div>
+
+  <!-- ================= TAKE ATTENDANCE ================= -->
+  <div class="panel active" id="panelAttendance">
+    <div class="card">
+      <p class="section-label"><span class="step-num">1</span> Instrument</p>
+      <div class="chip-row" id="attInstrumentChips"></div>
+
+      <p class="section-label"><span class="step-num">2</span> Day</p>
+      <div class="chip-row" id="attDayChips"></div>
+
+      <p class="section-label"><span class="step-num">3</span> Time slot</p>
+      <div class="chip-row" id="attTimeSlotChips"></div>
+    </div>
+
+    <div class="card" id="attStudentCard" style="display:none;">
+      <p class="section-label"><span class="step-num">4</span> Student</p>
+      <select class="select-field" id="attStudentSelect">
+        <option value="" disabled selected>Select student</option>
+      </select>
+
+      <div id="attMarkArea" style="display:none;">
+        <p class="section-label">Attendance</p>
+        <div class="checkbox-row">
+          <label class="checkbox-option present" id="presentOption">
+            <input type="checkbox" id="presentCheck" />
+            Present
+          </label>
+          <label class="checkbox-option absent" id="absentOption">
+            <input type="checkbox" id="absentCheck" />
+            Absent
+          </label>
+        </div>
+
+        <p class="section-label">Notes <span style="text-transform:none;font-weight:400;">(optional — e.g. came late)</span></p>
+        <textarea class="name-input" id="attNotes" rows="3" placeholder="Any notes for this student today..."></textarea>
+
+        <button class="submit-btn" id="submitAttendanceBtn">
+          <span class="spinner" id="attSpinner"></span>
+          <span id="attBtnLabel">Submit Attendance</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MANAGE STUDENTS ================= -->
+  <div class="panel" id="panelManage">
+    <div class="card">
+      <p class="section-label">Add a new student</p>
+
+      <select class="select-field" id="mgInstrumentSelect">
+        <option value="" disabled selected>Select instrument</option>
+      </select>
+      <select class="select-field" id="mgDaySelect">
+        <option value="" disabled selected>Select day</option>
+      </select>
+      <select class="select-field" id="mgTimeSlotSelect" disabled>
+        <option value="" disabled selected>Select day first</option>
+      </select>
+      <input type="text" class="name-input" id="mgStudentName" placeholder="Student name" />
+
+      <button class="submit-btn" id="addStudentBtn">
+        <span class="spinner" id="addSpinner"></span>
+        <span id="addBtnLabel">Add Student</span>
+      </button>
+    </div>
+
+    <div class="card">
+      <p class="section-label">Manage existing students</p>
+      <div id="rosterList"></div>
+      <p class="empty-hint" id="rosterEmptyHint" style="display:none;">No students yet.</p>
+    </div>
+  </div>
+
+  <p class="config-note">Tap or select — only the student name needs typing.</p>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   CONFIGURATION
+   Edit this object to change days, time slots, or instruments.
+   ========================================================= */
+const CONFIG = {
+  instruments: ["Guitar", "Piano", "Drums", "Vocals", "Keyboard", "Composition"],
+  timetable: {
+    "Monday":    ["4–5 PM", "5–6 PM", "6–7 PM", "7–8 PM", "8–9 PM"],
+    "Tuesday":   ["4–5 PM", "5–6 PM", "6–7 PM", "7–8 PM", "8–9 PM"],
+    "Wednesday": ["4–5 PM", "5–6 PM", "6–7 PM", "7–8 PM", "8–9 PM"],
+    "Thursday":  ["4–5 PM", "5–6 PM", "6–7 PM", "7–8 PM", "8–9 PM"],
+    "Friday":    ["4–5 PM", "5–6 PM", "6–7 PM", "7–8 PM", "8–9 PM"],
+    "Saturday":  ["10:30–11:30 AM", "11:30–12:30 PM", "3–4 PM", "4–5 PM", "5–6 PM", "6–7 PM", "7–8 PM", "8–9 PM"]
+  }
+};
+
+// ⚠️ Your Google Apps Script Web App URL
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzFvtZ4Ok5TLj4ReG0KTsFsyr1Y77mIeEAnd32Kk-cFbSv-Bw9m3w8Bbi5c_h6kIrL0/exec';
+
+/* ========================================================= */
+
+const toast = document.getElementById('toast');
+function showToast(message, type){
+  toast.textContent = message;
+  toast.className = 'toast ' + type + ' show';
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => toast.classList.remove('show'), 4000);
+}
+
+function renderChips(container, options, selectedValue, onSelect){
+  container.innerHTML = '';
+  options.forEach(opt => {
+    const chip = document.createElement('div');
+    chip.className = 'chip' + (opt === selectedValue ? ' selected' : '');
+    chip.textContent = opt;
+    chip.addEventListener('click', () => onSelect(opt));
+    container.appendChild(chip);
+  });
+}
+
+function fillSelect(selectEl, options, placeholder){
+  selectEl.innerHTML = '<option value="" disabled selected>' + placeholder + '</option>' +
+    options.map(o => '<option value="' + o.replace(/"/g,'&quot;') + '">' + o + '</option>').join('');
+}
+
+/* ---------------- TAB SWITCHING ---------------- */
+const tabAttendanceBtn = document.getElementById('tabAttendanceBtn');
+const tabManageBtn = document.getElementById('tabManageBtn');
+const panelAttendance = document.getElementById('panelAttendance');
+const panelManage = document.getElementById('panelManage');
+
+tabAttendanceBtn.addEventListener('click', () => {
+  tabAttendanceBtn.classList.add('active');
+  tabManageBtn.classList.remove('active');
+  panelAttendance.classList.add('active');
+  panelManage.classList.remove('active');
+});
+tabManageBtn.addEventListener('click', () => {
+  tabManageBtn.classList.add('active');
+  tabAttendanceBtn.classList.remove('active');
+  panelManage.classList.add('active');
+  panelAttendance.classList.remove('active');
+  loadRoster();
+});
+
+/* ---------------- ATTENDANCE TAB STATE ---------------- */
+const attState = { instrument: null, day: null, timeSlot: null, students: [], selectedStudent: null };
+
+function renderAttSelectors(){
+  renderChips(document.getElementById('attInstrumentChips'), CONFIG.instruments, attState.instrument, v => {
+    attState.instrument = v;
+    tryLoadAttendanceRoster();
+    renderAttSelectors();
+  });
+  renderChips(document.getElementById('attDayChips'), Object.keys(CONFIG.timetable), attState.day, v => {
+    attState.day = v;
+    attState.timeSlot = null;
+    tryLoadAttendanceRoster();
+    renderAttSelectors();
+  });
+  const slots = attState.day ? CONFIG.timetable[attState.day] : [];
+  renderChips(document.getElementById('attTimeSlotChips'), slots, attState.timeSlot, v => {
+    attState.timeSlot = v;
+    tryLoadAttendanceRoster();
+    renderAttSelectors();
+  });
+}
+renderAttSelectors();
+
+const attStudentCard = document.getElementById('attStudentCard');
+const attStudentSelect = document.getElementById('attStudentSelect');
+const attMarkArea = document.getElementById('attMarkArea');
+const presentCheck = document.getElementById('presentCheck');
+const absentCheck = document.getElementById('absentCheck');
+const presentOption = document.getElementById('presentOption');
+const absentOption = document.getElementById('absentOption');
+const attNotes = document.getElementById('attNotes');
+
+async function tryLoadAttendanceRoster(){
+  attMarkArea.style.display = 'none';
+  attStudentSelect.value = '';
+  attState.selectedStudent = null;
+
+  if (!attState.instrument || !attState.day || !attState.timeSlot){
+    attStudentCard.style.display = 'none';
+    return;
+  }
+  attStudentCard.style.display = 'block';
+  attStudentSelect.innerHTML = '<option value="" disabled selected>Loading students...</option>';
+
+  try{
+    const url = SCRIPT_URL + '?action=listStudents'
+      + '&instrument=' + encodeURIComponent(attState.instrument)
+      + '&day=' + encodeURIComponent(attState.day)
+      + '&timeSlot=' + encodeURIComponent(attState.timeSlot);
+    const res = await fetch(url);
+    const result = await res.json();
+    attState.students = result.students || [];
+
+    if (attState.students.length === 0){
+      attStudentSelect.innerHTML = '<option value="" disabled selected>No students in this slot</option>';
+      return;
+    }
+
+    attStudentSelect.innerHTML = '<option value="" disabled selected>Select student</option>' +
+      attState.students.map(s => '<option value="' + s.id + '">' + s.studentName + '</option>').join('');
+  } catch(err){
+    console.error(err);
+    attStudentSelect.innerHTML = '<option value="" disabled selected>Could not load students</option>';
+  }
+}
+
+attStudentSelect.addEventListener('change', () => {
+  const id = attStudentSelect.value;
+  attState.selectedStudent = attState.students.find(s => s.id === id) || null;
+  presentCheck.checked = false;
+  absentCheck.checked = false;
+  presentOption.classList.remove('checked');
+  absentOption.classList.remove('checked');
+  attNotes.value = '';
+  attMarkArea.style.display = attState.selectedStudent ? 'block' : 'none';
+});
+
+presentCheck.addEventListener('change', () => {
+  if (presentCheck.checked){
+    absentCheck.checked = false;
+    absentOption.classList.remove('checked');
+    presentOption.classList.add('checked');
+  } else {
+    presentOption.classList.remove('checked');
+  }
+});
+absentCheck.addEventListener('change', () => {
+  if (absentCheck.checked){
+    presentCheck.checked = false;
+    presentOption.classList.remove('checked');
+    absentOption.classList.add('checked');
+  } else {
+    absentOption.classList.remove('checked');
+  }
+});
+
+document.getElementById('submitAttendanceBtn').addEventListener('click', async () => {
+  if (!attState.selectedStudent){
+    showToast('Select a student first.', 'error');
+    return;
+  }
+  if (!presentCheck.checked && !absentCheck.checked){
+    showToast('Check Present or Absent.', 'error');
+    return;
+  }
+  if (!SCRIPT_URL || SCRIPT_URL === 'PASTE_WEB_APP_URL_HERE'){
+    showToast('Setup required: paste your Apps Script Web App URL into SCRIPT_URL.', 'error');
+    return;
+  }
+
+  const btn = document.getElementById('submitAttendanceBtn');
+  const spinner = document.getElementById('attSpinner');
+  const label = document.getElementById('attBtnLabel');
+  btn.disabled = true;
+  spinner.classList.add('show');
+  label.textContent = 'Submitting...';
+
+  try{
+    const res = await fetch(SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        action: 'submitAttendance',
+        instrument: attState.instrument,
+        day: attState.day,
+        timeSlot: attState.timeSlot,
+        records: [{
+          id: attState.selectedStudent.id,
+          studentName: attState.selectedStudent.studentName,
+          status: presentCheck.checked ? 'Present' : 'Absent',
+          notes: attNotes.value.trim()
+        }]
+      })
+    });
+    const result = await res.json();
+    if (result.success){
+      showToast(result.message || 'Attendance submitted!', 'success');
+      attStudentSelect.value = '';
+      attState.selectedStudent = null;
+      attMarkArea.style.display = 'none';
+      presentCheck.checked = false;
+      absentCheck.checked = false;
+      presentOption.classList.remove('checked');
+      absentOption.classList.remove('checked');
+      attNotes.value = '';
+    } else {
+      showToast(result.message || 'Could not submit attendance', 'error');
+    }
+  } catch(err){
+    console.error(err);
+    showToast('Network error. Please try again.', 'error');
+  } finally {
+    btn.disabled = false;
+    spinner.classList.remove('show');
+    label.textContent = 'Submit Attendance';
+  }
+});
+
+/* ---------------- MANAGE STUDENTS TAB STATE ---------------- */
+const mgInstrumentSelect = document.getElementById('mgInstrumentSelect');
+const mgDaySelect = document.getElementById('mgDaySelect');
+const mgTimeSlotSelect = document.getElementById('mgTimeSlotSelect');
+
+fillSelect(mgInstrumentSelect, CONFIG.instruments, 'Select instrument');
+fillSelect(mgDaySelect, Object.keys(CONFIG.timetable), 'Select day');
+
+mgDaySelect.addEventListener('change', () => {
+  const slots = CONFIG.timetable[mgDaySelect.value] || [];
+  fillSelect(mgTimeSlotSelect, slots, 'Select time slot');
+  mgTimeSlotSelect.disabled = false;
+});
+
+document.getElementById('addStudentBtn').addEventListener('click', async () => {
+  const nameInput = document.getElementById('mgStudentName');
+  const name = nameInput.value.trim();
+
+  if (!name){ showToast('Type the student name.', 'error'); return; }
+  if (!mgInstrumentSelect.value){ showToast('Select an instrument.', 'error'); return; }
+  if (!mgDaySelect.value){ showToast('Select a day.', 'error'); return; }
+  if (!mgTimeSlotSelect.value){ showToast('Select a time slot.', 'error'); return; }
+  if (!SCRIPT_URL || SCRIPT_URL === 'PASTE_WEB_APP_URL_HERE'){
+    showToast('Setup required: paste your Apps Script Web App URL into SCRIPT_URL.', 'error');
+    return;
+  }
+
+  const btn = document.getElementById('addStudentBtn');
+  const spinner = document.getElementById('addSpinner');
+  const label = document.getElementById('addBtnLabel');
+  btn.disabled = true;
+  spinner.classList.add('show');
+  label.textContent = 'Adding...';
+
+  try{
+    const res = await fetch(SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        action: 'addStudent',
+        studentName: name,
+        instrument: mgInstrumentSelect.value,
+        day: mgDaySelect.value,
+        timeSlot: mgTimeSlotSelect.value
+      })
+    });
+    const result = await res.json();
+    if (result.success){
+      showToast(result.message || 'Student added', 'success');
+      nameInput.value = '';
+      loadRoster();
+    } else {
+      showToast(result.message || 'Slot already occupied', 'error');
+    }
+  } catch(err){
+    console.error(err);
+    showToast('Network error. Please try again.', 'error');
+  } finally {
+    btn.disabled = false;
+    spinner.classList.remove('show');
+    label.textContent = 'Add Student';
+  }
+});
+
+const rosterList = document.getElementById('rosterList');
+const rosterEmptyHint = document.getElementById('rosterEmptyHint');
+
+async function loadRoster(){
+  rosterList.innerHTML = '<p class="empty-hint">Loading roster...</p>';
+  rosterEmptyHint.style.display = 'none';
+
+  if (!SCRIPT_URL || SCRIPT_URL === 'PASTE_WEB_APP_URL_HERE'){
+    rosterList.innerHTML = '';
+    rosterEmptyHint.textContent = 'Setup required: paste your Apps Script Web App URL into SCRIPT_URL.';
+    rosterEmptyHint.style.display = 'block';
+    return;
+  }
+
+  try{
+    const res = await fetch(SCRIPT_URL + '?action=listStudents');
+    const result = await res.json();
+    const students = result.students || [];
+
+    if (students.length === 0){
+      rosterList.innerHTML = '';
+      rosterEmptyHint.textContent = 'No students yet.';
+      rosterEmptyHint.style.display = 'block';
+      return;
+    }
+
+    rosterList.innerHTML = '';
+    students.forEach(s => {
+      const row = document.createElement('div');
+      row.className = 'roster-row';
+      row.innerHTML =
+        '<div class="roster-info">' +
+          '<span class="roster-name"></span>' +
+          '<span class="roster-meta"></span>' +
+        '</div>' +
+        '<button type="button" class="delete-btn" title="Delete student">✕</button>';
+      row.querySelector('.roster-name').textContent = s.studentName;
+      row.querySelector('.roster-meta').textContent = s.instrument + ' · ' + s.day + ' · ' + s.timeSlot;
+      row.querySelector('.delete-btn').addEventListener('click', () => deleteStudent(s.id, s.studentName));
+      rosterList.appendChild(row);
+    });
+  } catch(err){
+    console.error(err);
+    rosterList.innerHTML = '';
+    rosterEmptyHint.textContent = 'Could not load roster. Check your connection.';
+    rosterEmptyHint.style.display = 'block';
+  }
+}
+
+async function deleteStudent(id, name){
+  if (!confirm('Remove ' + name + ' from the roster?')) return;
+
+  try{
+    const res = await fetch(SCRIPT_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'deleteStudent', id: id })
+    });
+    const result = await res.json();
+    if (result.success){
+      showToast(result.message || 'Student removed', 'success');
+      loadRoster();
+    } else {
+      showToast(result.message || 'Could not remove student', 'error');
+    }
+  } catch(err){
+    console.error(err);
+    showToast('Network error. Please try again.', 'error');
+  }
+}
+</script>
+
+</body>
+</html>
